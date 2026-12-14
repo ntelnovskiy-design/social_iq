@@ -1,0 +1,28 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: dark; }
+html, body, #root { height: 100%; }
+body { margin: 0; background: #210C06; color: #FFF5EA; font-family: Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: clip; }
+:root[data-theme=dark] body { background: #22122A; }
+* { min-width: 0; }
+button, a, input, textarea, select { -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 2px solid #FFC04D; outline-offset: 2px; border-radius: 10px; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+.snap-row { overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.snap-row::-webkit-scrollbar { display: none; }
+.snap-row > * { scroll-snap-align: start; }
+.tnum { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+}
+
+/* Ember atmosphere: every screen root glows from the top like the device mock-ups. */
+.bg-ivory, .app-glow { background-color: #210C06; background-image: linear-gradient(145deg, #A83B06 0%, #5A1F07 32%, #210C06 62%); background-size: 100% 900px; background-repeat: no-repeat; }
+.font-display { font-weight: 650; letter-spacing: -0.03em; }
+.glass { background: rgba(98,41,15,.55); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.amber-card { background: linear-gradient(150deg, #FFC04A 0%, #FF920F 55%, #E07A00 100%); }
+select option { background: #40190D; color: #FFF5EA; }
+.glow { box-shadow: 0 0 24px rgba(255,146,15,.55); }
