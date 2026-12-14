@@ -28,3 +28,8 @@ Progress (radar, trend, activity, milestones, history) → Profile & subscriptio
 - `tailwind.config.js` — design tokens (ivory, plum, navy, lavender, sage, clay; Instrument Serif + Inter).
 
 Scores are educational feedback, not psychological assessments.
+
+## Product direction
+See [docs/PRODUCT_PLAN.md](docs/PRODUCT_PLAN.md) for the plan to evolve Social IQ into
+"goals that need a conversation": goals with WOOP framing, a generated conversation map,
+rehearsal in the Practice Studio, a goal board, archetype mentors and a working-style profile.
