@@ -1,4 +1,4 @@
-import { ArrowRight, Dices, MessageSquareQuote, Mic, Play } from 'lucide-react';
+import { ArrowRight, Dices, Library, MessageSquareQuote, Mic, Play } from 'lucide-react';
 import { useNav } from '../state/nav';
 import { sessionsLeftToday, useStore } from '../state/store';
 import { dailyChallenge, recommendations } from '../lib/recommend';
@@ -25,7 +25,9 @@ export function Practice() {
       <div className="px-5 pt-6">
         <h1 className="font-display text-[40px] leading-none text-ink">Practice Studio</h1>
         <p className="mt-2 text-[15px] text-ink-mute">Rehearse with characters who react to how you speak.</p>
-        <div className="mt-3"><SimBadge>Prototype: characters are simulated, not a live AI</SimBadge></div>
+        <div className="mt-3 flex items-center justify-between gap-2"><SimBadge>Prototype: characters are simulated, not a live AI</SimBadge>
+          <button onClick={() => open({ kind: 'library' })} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-[14px] font-medium text-plum ring-1 ring-plum/40"><Library size={15} aria-hidden /> Library</button>
+        </div>
       </div>
 
       <section className="mt-6 px-4">

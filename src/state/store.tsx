@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, type ReactNode } from 'react';
-import type { AppState, Profile, Scenario, SessionRecord, Tier, Scores, SkillKey } from '../types';
+import type { AppState, ConversationStep, Goal, Profile, Scenario, SessionRecord, Sticker, Tier, Scores, SkillKey, WorkStyle } from '../types';
 import { addDays, avg, localDate, parseLocal, uid } from '../lib/util';
 import { SCENARIOS } from '../data/scenarios';
 import { TIER_RANK, FREE_DAILY_SESSIONS } from '../data/plans';
@@ -26,7 +26,7 @@ function sampleHistory(): SessionRecord[] {
 }
 
 const initial: AppState = {
-  version: 1, onboarded: false, profile: defaultProfile, tier: 'free', sessions: [],
+  version: 2, goals: [], stickerUsage: { month: '', count: 0 }, onboarded: false, profile: defaultProfile, tier: 'free', sessions: [],
   privacy: { saveTranscripts: true, shareForResearch: false }, usage: { date: localDate(), count: 0 }, customScenarios: [],
 };
 
@@ -42,7 +42,17 @@ type Action =
   | { type: 'clearSample' }
   | { type: 'privacy'; patch: Partial<AppState['privacy']> }
   | { type: 'custom'; scenario: Scenario }
-  | { type: 'reset' };
+  | { type: 'reset' }
+  | { type: 'addGoal'; goal: Goal }
+  | { type: 'updateGoal'; id: string; patch: Partial<Goal> }
+  | { type: 'deleteGoal'; id: string }
+  | { type: 'updateStep'; goalId: string; stepId: string; patch: Partial<ConversationStep> }
+  | { type: 'moveStep'; goalId: string; stepId: string; dir: -1 | 1 }
+  | { type: 'removeStep'; goalId: string; stepId: string }
+  | { type: 'addSticker'; goalId: string; sticker: Sticker; generated?: boolean }
+  | { type: 'updateSticker'; goalId: string; id: string; patch: Partial<Sticker> }
+  | { type: 'removeSticker'; goalId: string; id: string }
+  | { type: 'workStyle'; value: WorkStyle };
 
 function reducer(s: AppState, a: Action): AppState {
   switch (a.type) {
@@ -54,16 +64,44 @@ function reducer(s: AppState, a: Action): AppState {
       const today = localDate();
       const usage = s.usage.date === today ? { date: today, count: s.usage.count + 1 } : { date: today, count: 1 };
       const session = s.privacy.saveTranscripts ? a.session : { ...a.session, transcript: undefined };
-      return { ...s, usage, sessions: [...s.sessions, session] };
+      const goals = session.goalId && session.stepId
+        ? mapGoal(s.goals, session.goalId, (g) => ({ ...g, steps: g.steps.map((st) => (st.id === session.stepId ? { ...st, sessionIds: [...st.sessionIds, session.id], status: st.status === 'planned' ? 'rehearsed' : st.status } : st)) }))
+        : s.goals;
+      return { ...s, usage, goals, sessions: [...s.sessions, session] };
     }
     case 'delete': return { ...s, sessions: s.sessions.filter((x) => x.id !== a.id) };
     case 'clearTranscripts': return { ...s, sessions: s.sessions.map((x) => ({ ...x, transcript: undefined })) };
-    case 'clearHistory': return { ...s, sessions: [], customScenarios: [] };
+    case 'clearHistory': return { ...s, sessions: [], customScenarios: [], goals: [] };
     case 'clearSample': return { ...s, sessions: s.sessions.filter((x) => !x.sample) };
     case 'privacy': return { ...s, privacy: { ...s.privacy, ...a.patch } };
     case 'custom': return { ...s, customScenarios: [a.scenario, ...s.customScenarios.filter((c) => c.id !== a.scenario.id)].slice(0, 12) };
     case 'reset': return initial;
+    case 'addGoal': return { ...s, goals: [a.goal, ...s.goals] };
+    case 'updateGoal': return { ...s, goals: mapGoal(s.goals, a.id, (g) => ({ ...g, ...a.patch })) };
+    case 'deleteGoal': return { ...s, goals: s.goals.filter((g) => g.id !== a.id) };
+    case 'updateStep': return { ...s, goals: mapGoal(s.goals, a.goalId, (g) => ({ ...g, steps: g.steps.map((st) => (st.id === a.stepId ? { ...st, ...a.patch } : st)) })) };
+    case 'removeStep': return { ...s, goals: mapGoal(s.goals, a.goalId, (g) => ({ ...g, steps: g.steps.filter((st) => st.id !== a.stepId), stickers: g.stickers.filter((k) => k.stepId !== a.stepId) })) };
+    case 'moveStep': return { ...s, goals: mapGoal(s.goals, a.goalId, (g) => {
+      const i = g.steps.findIndex((x) => x.id === a.stepId);
+      const j = i + a.dir;
+      if (i < 0 || j < 0 || j >= g.steps.length) return g;
+      const steps = [...g.steps];
+      [steps[i], steps[j]] = [steps[j], steps[i]];
+      return { ...g, steps };
+    }) };
+    case 'addSticker': {
+      const month = localDate().slice(0, 7);
+      const usage = a.generated ? { month, count: (s.stickerUsage.month === month ? s.stickerUsage.count : 0) + 1 } : s.stickerUsage;
+      return { ...s, stickerUsage: usage, goals: mapGoal(s.goals, a.goalId, (g) => ({ ...g, stickers: [...g.stickers, a.sticker] })) };
+    }
+    case 'updateSticker': return { ...s, goals: mapGoal(s.goals, a.goalId, (g) => ({ ...g, stickers: g.stickers.map((k) => (k.id === a.id ? { ...k, ...a.patch } : k)) })) };
+    case 'removeSticker': return { ...s, goals: mapGoal(s.goals, a.goalId, (g) => ({ ...g, stickers: g.stickers.filter((k) => k.id !== a.id) })) };
+    case 'workStyle': return { ...s, workStyle: a.value };
   }
+}
+
+function mapGoal(goals: Goal[], id: string, f: (g: Goal) => Goal) {
+  return goals.map((g) => (g.id === id ? f(g) : g));
 }
 
 function load(): AppState {
@@ -71,6 +109,8 @@ function load(): AppState {
     const raw = localStorage.getItem(KEY);
     if (!raw) return initial;
     const parsed = JSON.parse(raw) as AppState;
+    // v1 → v2: goals, stickers and working style were added. Existing sessions and settings carry over unchanged.
+    if ((parsed.version as number) === 1) Object.assign(parsed, { version: 2, goals: [], stickerUsage: { month: '', count: 0 } });
     return { ...initial, ...parsed, profile: { ...defaultProfile, ...parsed.profile }, privacy: { ...initial.privacy, ...parsed.privacy } };
   } catch {
     return initial;
@@ -146,3 +186,24 @@ export function firstSkills(s: AppState): Scores | null {
 
 export const socialIQ = (sc: Scores) => Math.round(avg(Object.values(sc)));
 export const daysSince = (date: string) => Math.round((+parseLocal(localDate()) - +parseLocal(date)) / 864e5);
+
+/** Scenarios that aren't in the library: coach-generated ones and those built for goal steps. */
+export function extraScenarios(s: AppState): Scenario[] {
+  return [...s.customScenarios, ...s.goals.flatMap((g) => g.steps.flatMap((st) => (st.scenario ? [st.scenario] : [])))];
+}
+
+export const activeGoals = (s: AppState) => s.goals.filter((g) => g.status === 'active');
+
+export function stickersLeft(s: AppState, limit: number) {
+  const month = localDate().slice(0, 7);
+  return Math.max(0, limit - (s.stickerUsage.month === month ? s.stickerUsage.count : 0));
+}
+
+/** Find which goal step (if any) a scenario belongs to, preferring active goals. */
+export function stepForScenario(s: AppState, scenarioId: string) {
+  for (const g of activeGoals(s)) {
+    const st = g.steps.find((x) => x.scenarioId === scenarioId && x.status !== 'done');
+    if (st) return { goal: g, step: st };
+  }
+  return undefined;
+}

@@ -1,6 +1,6 @@
-import { ArrowRight, BarChart3, Bell, Check, ChevronRight, MessageSquareQuote, Play, Star, Zap } from 'lucide-react';
+import { ArrowRight, BarChart3, Bell, Check, MessageSquareQuote, Play, Star, Target, Zap } from 'lucide-react';
 import { Logo, Portrait } from '../components/Portrait';
-import { useStore, streak, weekDays, skillProfile, socialIQ, firstSkills } from '../state/store';
+import { activeGoals, useStore, streak, weekDays, skillProfile, socialIQ, firstSkills } from '../state/store';
 import { useNav } from '../state/nav';
 import { dailyChallenge, recommendations, weeklyPlan, weakestSkill } from '../lib/recommend';
 import { charById, COACH, nextUpImage } from '../data/characters';
@@ -9,6 +9,8 @@ import { SCENARIOS } from '../data/scenarios';
 import { Bar, Button, SectionTitle } from '../components/ui';
 import { ScenarioTile } from '../components/ScenarioCards';
 import { cx, localDate } from '../lib/util';
+import { goalProgress, nextStep } from '../services/goals/planner';
+import { useStartGoal } from './Goals';
 
 export function Today() {
   const { state } = useStore();
@@ -28,7 +30,10 @@ export function Today() {
   const weak = weakestSkill(state);
   const strongest = SKILLS.map((s) => s.key).sort((a, b) => (first ? prof[b] - first[b] - (prof[a] - first[a]) : prof[b] - prof[a]))[0];
   const recs = recommendations(state, 5);
-  const next = plan.find((x) => !x.done && x.sc.id !== ch.id);
+  const goal = activeGoals(state)[0];
+  const gp = goal && goalProgress(goal);
+  const gnx = goal && nextStep(goal);
+  const startGoal = useStartGoal();
   const goals = (p.goals.length ? p.goals : PATHS.slice(0, 2).map((x) => x.id)).map(pathById);
 
   return (
@@ -53,17 +58,26 @@ export function Today() {
               </button>
             ))}
           </div>
-          <Button size="lg" className="mt-6 w-full" onClick={() => open({ kind: 'scenario', id: ch.id })}>
-            <Play size={18} fill="currentColor" /> {doneToday ? 'Replay today’s challenge' : 'Today’s challenge'}
-          </Button>
-          <p className="mt-2 text-center text-[13px] text-ink-mute">{ch.title} · {ch.minutes} min with {char.name.split(' ')[0]}{doneToday ? ' · done' : ''}</p>
-          {next && (
-            <button onClick={() => open({ kind: 'scenario', id: next.sc.id })} className="glass mt-4 flex w-full items-center gap-4 rounded-[24px] border border-white/10 p-2 pr-4 text-left">
-              <img src={nextUpImage} alt="" className="h-[72px] w-[96px] shrink-0 rounded-[18px] object-cover" />
-              <span className="flex-1"><span className="block text-[12px] text-ink-mute">Next up in your plan</span><span className="block text-[16px] font-semibold leading-tight text-ink">{next.sc.title}</span></span>
-              <ChevronRight size={18} className="text-ink-mute" aria-hidden />
+          {goal ? (
+            <button onClick={() => open({ kind: 'goal', id: goal.id })} className="amber-card mt-6 block w-full rounded-[26px] p-5 text-left text-ivory shadow-lift">
+              <span className="flex items-center justify-between text-[13px] font-medium text-ivory/75"><span>Your goal · {gp!.done} of {gp!.total} conversations</span><Target size={16} aria-hidden /></span>
+              <span className="mt-1 block text-[20px] font-semibold leading-tight">{goal.title}</span>
+              <span className="mt-3 block h-1.5 overflow-hidden rounded-full bg-ivory/20"><span className="block h-full rounded-full bg-ivory" style={{ width: `${gp!.pct}%` }} /></span>
+              {gnx ? (
+                <span className="mt-4 flex items-center gap-3 rounded-2xl bg-ivory px-4 py-3 text-ink">
+                  <span className="flex-1"><span className="block text-[12px] text-ink-mute">{gnx.status === 'planned' ? 'Rehearse next' : gnx.status === 'rehearsed' ? 'Ready for the real one' : 'How did it go?'}</span><span className="block text-[15px] font-semibold leading-tight">{gnx.title}</span></span>
+                  <ArrowRight size={18} aria-hidden />
+                </span>
+              ) : <span className="mt-3 block text-[14px] text-ivory/80">Every conversation is done. Close the loop on this goal.</span>}
             </button>
+          ) : (
+            <Button size="lg" className="mt-6 w-full" onClick={startGoal}><Target size={18} /> Set your first goal</Button>
           )}
+          <button onClick={() => open({ kind: 'scenario', id: ch.id })} className="glass mt-3 flex w-full items-center gap-4 rounded-[24px] border border-white/10 p-2 pr-4 text-left">
+            <img src={nextUpImage} alt="" className="h-[64px] w-[84px] shrink-0 rounded-[18px] object-cover" />
+            <span className="min-w-0 flex-1"><span className="block text-[12px] text-ink-mute">Today’s 5-minute challenge{doneToday ? ' · done' : ''}</span><span className="block truncate text-[16px] font-semibold leading-tight text-ink">{ch.title}</span><span className="block text-[12px] text-ink-mute">with {char.name.split(' ')[0]} · {ch.minutes} min</span></span>
+            <Play size={18} className="text-plum" fill="currentColor" aria-hidden />
+          </button>
         </div>
       </section>
 
@@ -129,7 +143,7 @@ export function Today() {
 
       {/* Continue learning */}
       <section className="mt-8 px-5" aria-labelledby="cl-title">
-        <SectionTitle action={<button className="text-[14px] text-plum" onClick={() => go('explore')}>All paths</button>}><span id="cl-title">Continue learning</span></SectionTitle>
+        <SectionTitle action={<button className="text-[14px] text-plum" onClick={() => open({ kind: 'library' })}>All paths</button>}><span id="cl-title">Continue learning</span></SectionTitle>
         <div className="space-y-2">
           {goals.map((g) => {
             const list = SCENARIOS.filter((s) => s.path === g.id);

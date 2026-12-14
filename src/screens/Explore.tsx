@@ -9,9 +9,9 @@ import { useNav } from '../state/nav';
 import { canAccess, useStore } from '../state/store';
 import { recommendations } from '../lib/recommend';
 
-export function Explore() {
+export function Explore({ overlay }: { overlay?: boolean } = {}) {
   const { state } = useStore();
-  const { open } = useNav();
+  const { open, back } = useNav();
   const [q, setQ] = useState('');
   const [path, setPath] = useState<PathId | 'all'>('all');
   const [diff, setDiff] = useState<Difficulty | 'all'>('all');
@@ -29,9 +29,10 @@ export function Explore() {
   const recs = recommendations(state, 4);
 
   return (
-    <div className="pb-8">
-      <div className="px-5 pt-6">
-        <h1 className="font-display text-[40px] leading-none text-ink">Explore</h1>
+    <div className={overlay ? 'h-full overflow-y-auto bg-ivory pb-8' : 'pb-8'}>
+      {overlay && <Header onBack={back} />}
+      <div className={overlay ? 'px-5' : 'px-5 pt-6'}>
+        <h1 className="font-display text-[40px] leading-none text-ink">Scenario library</h1>
         <p className="mt-2 text-[15px] text-ink-mute">{SCENARIOS.length} real-life scenarios across six paths</p>
         <div className="relative mt-5">
           <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-ink-faint" aria-hidden />

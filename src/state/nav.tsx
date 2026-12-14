@@ -2,15 +2,22 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import type { Difficulty, PathId, SessionRecord } from '../types';
 import type { SessionFeedback } from '../services/ai/types';
 
-export type Tab = 'today' | 'explore' | 'practice' | 'progress' | 'profile';
+export type Tab = 'today' | 'goals' | 'practice' | 'progress' | 'profile';
 export type Overlay =
-  | { kind: 'scenario'; id: string }
-  | { kind: 'studio'; id: string; difficulty: Difficulty; mode: 'text' | 'voice' }
+  | { kind: 'scenario'; id: string; goalId?: string; stepId?: string }
+  | { kind: 'studio'; id: string; difficulty: Difficulty; mode: 'text' | 'voice'; goalId?: string; stepId?: string }
   | { kind: 'results'; session: SessionRecord; feedback: SessionFeedback }
   | { kind: 'paywall'; reason?: string }
   | { kind: 'coach' }
   | { kind: 'path'; id: PathId }
-  | { kind: 'history'; id: string };
+  | { kind: 'history'; id: string }
+  | { kind: 'library' }
+  | { kind: 'goalSetup'; title?: string }
+  | { kind: 'goal'; id: string }
+  | { kind: 'board'; goalId: string }
+  | { kind: 'mentors'; goalId?: string }
+  | { kind: 'mentorChat'; mentorId: string; goalId?: string }
+  | { kind: 'workStyle' };
 
 interface Nav {
   tab: Tab;
@@ -22,7 +29,7 @@ interface Nav {
   closeAll: () => void;
 }
 const NavCtx = createContext<Nav | null>(null);
-const TABS: Tab[] = ['today', 'explore', 'practice', 'progress', 'profile'];
+const TABS: Tab[] = ['today', 'goals', 'practice', 'progress', 'profile'];
 const fromHash = (): Tab => {
   const h = location.hash.slice(1) as Tab;
   return TABS.includes(h) ? h : 'today';
