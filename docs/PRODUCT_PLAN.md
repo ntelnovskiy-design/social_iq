@@ -255,6 +255,19 @@ Run in parallel over 4–6 weeks. Budget estimate: under $3k in ad spend plus fo
 | **4. Launch** | Weeks 20–26 | App Store and Google Play release, pricing from test 3, referral via board sharing | Paid conversion and renewal at or above benchmarks |
 | **5. Teams** | After launch | New-manager programme for HR and L&D; admin dashboard; aggregate (never individual) insights | First 3 paying teams |
 
+### Status in the prototype
+
+Phases 1 and 2 are built in the prototype, with every AI part simulated:
+
+- **Goals tab** replaces Explore; the scenario library now opens from Practice.
+- **Goal setup:** goal, area, target date, WOOP, if-then plan, then an editable conversation map from the mock planner (`src/services/goals/planner.ts`). Onboarding offers an optional goal.
+- **Goal screen:** next action that follows each step's status (rehearse → schedule → log), conversation map with reorder and remove, WOOP editing, working-style tip, pause, complete and delete.
+- **Rehearsal link:** sessions started from a goal step are recorded against it; results offer "Schedule it" and "Back to goal".
+- **Goal board:** draggable stickers (keyboard arrows too), rotate and resize, tap to flip for the obstacle and plan; simulated sticker generation that refuses real people; milestone stickers light up when the real conversation is logged; PNG export.
+- **Mentors:** five archetypes plus three historical voices (Marcus Aurelius, Seneca, Epictetus) with paraphrased, cited ideas; eight-message limit; each reply ends in a next action.
+- **Working style:** eight questions on four preference sliders, labelled as preferences rather than a type.
+- **Limits by plan:** goals 1 / 3 / unlimited; conversations per goal 3 / all / all; stickers 3 / 30 / 100 a month; mentors Coach only / archetypes / plus historical voices.
+
 ---
 
 ## 12. Risks and open questions

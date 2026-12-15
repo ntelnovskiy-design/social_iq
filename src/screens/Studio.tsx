@@ -5,7 +5,7 @@ import { charById } from '../data/characters';
 import { Avatar } from '../components/Avatar';
 import { Button, IconButton, SimBadge } from '../components/ui';
 import { useNav } from '../state/nav';
-import { useStore } from '../state/store';
+import { useStore, extraScenarios } from '../state/store';
 import { ai, voice } from '../services';
 import { stepsFor } from '../services/ai/mockEngine';
 import type { Mood } from '../services/ai/types';
@@ -23,10 +23,10 @@ const FLAG_LABEL: Record<string, [string, boolean]> = {
   apology: ['Apology', false], overApology: ['Repeated apology', false], hedging: ['Softeners', false], heated: ['Heated wording', false], intensity: ['Intensity', false], tooShort: ['Very short', false], rambling: ['Long', false],
 };
 
-export function Studio({ id, difficulty, mode: initialMode }: { id: string; difficulty: Difficulty; mode: 'text' | 'voice' }) {
+export function Studio({ id, difficulty, mode: initialMode, goalId, stepId }: { id: string; difficulty: Difficulty; mode: 'text' | 'voice'; goalId?: string; stepId?: string }) {
   const { state, dispatch } = useStore();
   const { back, replace } = useNav();
-  const sc = scenarioById(id, state.customScenarios)!;
+  const sc = scenarioById(id, extraScenarios(state))!;
   const ch = charById(sc.characterId);
   const total = stepsFor(difficulty).length;
   const [mode, setMode] = useState(initialMode);
@@ -79,7 +79,7 @@ export function Studio({ id, difficulty, mode: initialMode }: { id: string; diff
     const fb = ai.engine.feedback(ctx);
     const session: SessionRecord = {
       id: uid(), scenarioId: sc.id, title: sc.title, path: sc.path, date: localDate(), ts: Date.now(), difficulty,
-      minutes: Math.max(1, Math.round((Date.now() - started) / 60000)), scores: fb.scores, overall: fb.overall, outcome: done ?? fb.outcome, transcript: msgs,
+      minutes: Math.max(1, Math.round((Date.now() - started) / 60000)), scores: fb.scores, overall: fb.overall, outcome: done ?? fb.outcome, transcript: msgs, goalId, stepId,
     };
     dispatch({ type: 'record', session });
     replace({ kind: 'results', session, feedback: { ...fb, outcome: done ?? fb.outcome } });

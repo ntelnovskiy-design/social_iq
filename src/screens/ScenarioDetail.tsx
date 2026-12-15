@@ -8,7 +8,7 @@ import { pathById, SKILLS } from '../data/paths';
 import { Avatar } from '../components/Avatar';
 import { Header, SimBadge, Toggle, TierTag } from '../components/ui';
 import { useNav } from '../state/nav';
-import { canAccess, sessionsLeftToday, useStore } from '../state/store';
+import { canAccess, sessionsLeftToday, useStore, extraScenarios, stepForScenario } from '../state/store';
 import type { Difficulty, Tier } from '../types';
 import { cx } from '../lib/util';
 import { dailyChallenge } from '../lib/recommend';
@@ -21,16 +21,21 @@ const DIFF_NOTE: Record<Difficulty, string> = {
   Expert: 'Two rounds of pushback. Only a balanced, specific approach resolves it.',
 };
 
-export function ScenarioDetail({ id }: { id: string }) {
+export function ScenarioDetail({ id, goalId, stepId }: { id: string; goalId?: string; stepId?: string }) {
   const { state, dispatch } = useStore();
   const { back, open } = useNav();
-  const sc = scenarioById(id, state.customScenarios)!;
+  const sc = scenarioById(id, extraScenarios(state))!;
   const ch = charById(sc.characterId);
   const path = pathById(sc.path);
   const [difficulty, setDifficulty] = useState<Difficulty>(sc.custom ? 'Intermediate' : DIFFICULTIES.indexOf(state.profile.difficulty) > DIFFICULTIES.indexOf(sc.difficulty) ? state.profile.difficulty : sc.difficulty);
   const attempts = state.sessions.filter((s) => s.scenarioId === sc.id).sort((a, b) => b.ts - a.ts);
   const isDaily = dailyChallenge(state).id === sc.id;
-  const scLocked = !canAccess(sc.tier, state.tier) && !(sc.custom && state.customScenarios.length <= 1);
+  // Opened from a goal, or a library scenario that is also a step of an active goal.
+  const auto = goalId ? undefined : stepForScenario(state, id);
+  const link = goalId ? state.goals.find((g) => g.id === goalId) : auto?.goal;
+  const linkStep = goalId ? link?.steps.find((x) => x.id === stepId) : auto?.step;
+  // Steps of your own goal are always open: the goal limit is the paywall there.
+  const scLocked = !linkStep && !canAccess(sc.tier, state.tier) && !(sc.custom && state.customScenarios.length <= 1);
   const diffLocked = !canAccess(DIFF_TIER[difficulty], state.tier);
   
   const left = sessionsLeftToday(state);
@@ -41,7 +46,7 @@ export function ScenarioDetail({ id }: { id: string }) {
     if (diffLocked) return open({ kind: 'paywall', reason: `${difficulty} difficulty is included with ${DIFF_TIER[difficulty] === 'elite' ? 'Elite' : 'Premium'}.` });
     if (mode === 'voice' && state.tier === 'free') return open({ kind: 'paywall', reason: 'Voice practice is included with Premium and Elite.' });
     if (limitHit) return open({ kind: 'paywall', reason: 'You’ve used today’s three free simulations. Your daily challenge is still available, and the count resets tomorrow.' });
-    open({ kind: 'studio', id: sc.id, difficulty, mode });
+    open({ kind: 'studio', id: sc.id, difficulty, mode, goalId: linkStep ? link?.id : undefined, stepId: linkStep?.id });
   }
 
   const blocked = scLocked || diffLocked || limitHit;
@@ -66,6 +71,13 @@ export function ScenarioDetail({ id }: { id: string }) {
         </div>
 
         <div className="px-5">
+          {link && linkStep && (
+            <div className="mt-6 rounded-[20px] bg-cta/10 p-4 ring-1 ring-cta/20">
+              <div className="text-[12px] font-medium text-plum">Part of your goal · step {link.steps.indexOf(linkStep) + 1} of {link.steps.length}</div>
+              <div className="mt-0.5 text-[15px] font-medium text-ink">{link.title}</div>
+              <p className="mt-1 text-[13px] text-ink-mute">Rehearse here, then have the real conversation and log how it went.</p>
+            </div>
+          )}
           <div className="glass mt-6 flex items-center gap-4 rounded-[24px] border border-white/10 p-4">
             <Avatar spec={ch.avatar} size={64} ring />
             <div className="flex-1">

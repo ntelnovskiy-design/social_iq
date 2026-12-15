@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
-import { Award, Trash2 } from 'lucide-react';
+import { Award, ChevronRight, Trash2 } from 'lucide-react';
+import { goalProgress } from '../services/goals/planner';
 import { Bar as RBar, BarChart, CartesianGrid, Line, LineChart, PolarAngleAxis, PolarGrid, Radar, RadarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { SKILLS, PATHS, pathById } from '../data/paths';
 import { useStore, skillProfile, firstSkills, socialIQ, streak } from '../state/store';
@@ -30,6 +31,7 @@ function achievements(sessions: SessionRecord[]) {
 
 export function Progress() {
   const { state, dispatch } = useStore();
+  const realTalks = state.goals.flatMap((g) => g.steps).filter((x) => x.status === 'done').length;
   const { open } = useNav();
   const sessions = useMemo(() => [...state.sessions].sort((a, b) => a.ts - b.ts), [state.sessions]);
   const now = skillProfile(state);
@@ -80,6 +82,28 @@ export function Progress() {
           </div>
         ))}
       </div>
+
+      {state.goals.length > 0 && (
+        <section className="mt-8 px-5" aria-labelledby="pg-goals">
+          <SectionTitle action={<span className="text-[13px] text-ink-mute tnum">{realTalks} real conversation{realTalks === 1 ? '' : 's'} logged</span>}><span id="pg-goals">Goals</span></SectionTitle>
+          <div className="space-y-2">
+            {state.goals.map((g) => {
+              const pr = goalProgress(g);
+              return (
+                <button key={g.id} onClick={() => open({ kind: 'goal', id: g.id })} className="flex w-full items-center gap-3 rounded-2xl bg-ivory-50 p-3 text-left shadow-soft">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[15px] font-medium text-ink">{g.title}</span>
+                    <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-white/10"><span className="block h-full rounded-full bg-gradient-to-r from-[#F06A00] to-[#FFB23D]" style={{ width: `${pr.pct}%` }} /></span>
+                  </span>
+                  <span className="text-[13px] text-ink-mute tnum">{pr.done}/{pr.total}{g.status !== 'active' && ` · ${g.status}`}</span>
+                  <ChevronRight size={16} className="text-ink-mute" aria-hidden />
+                </button>
+              );
+            })}
+          </div>
+          <p className="mt-2 text-[13px] text-ink-faint">Rehearsals build the skill; the real conversations are what move a goal.</p>
+        </section>
+      )}
 
       <section className="mt-8 px-4" aria-labelledby="pg-radar">
         <div className="rounded-[28px] bg-ivory-50 p-4 shadow-soft">

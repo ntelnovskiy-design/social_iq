@@ -1,11 +1,11 @@
 import { useState, type ReactNode } from 'react';
 import { ChevronRight, Info } from 'lucide-react';
 import { PATHS } from '../data/paths';
-import { PLANS } from '../data/plans';
+import { GOAL_LIMIT, PLANS } from '../data/plans';
 import { DIFFICULTIES } from '../data/scenarios';
 import { Button, Chip, Segmented, Sheet, Toggle } from '../components/ui';
 import { useNav } from '../state/nav';
-import { useStore } from '../state/store';
+import { activeGoals, useStore } from '../state/store';
 import type { PathId } from '../types';
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
@@ -19,7 +19,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 
 export function Profile() {
   const { state, dispatch } = useStore();
-  const { open } = useNav();
+  const { open, go } = useNav();
   const p = state.profile;
   const set = (patch: Partial<typeof p>) => dispatch({ type: 'profile', patch });
   const plan = PLANS.find((x) => x.id === state.tier)!;
@@ -52,9 +52,24 @@ export function Profile() {
         </div>
       </Group>
 
-      <Group title="Personal goals">
+      <Group title="Goals and working style">
+        <button onClick={() => go('goals')} className="flex w-full items-center justify-between py-4 text-left">
+          <span><span className="block text-[15px] text-ink">Active goals</span><span className="block text-[13px] text-ink-mute tnum">{activeGoals(state).length} of {GOAL_LIMIT[state.tier] === Infinity ? 'unlimited' : GOAL_LIMIT[state.tier]} on your plan</span></span>
+          <ChevronRight size={18} className="text-ink-mute" aria-hidden />
+        </button>
+        <button onClick={() => open({ kind: 'workStyle' })} className="flex w-full items-center justify-between py-4 text-left">
+          <span><span className="block text-[15px] text-ink">Working style</span><span className="block text-[13px] text-ink-mute">{state.workStyle ? 'Preferences set. Tap to adjust.' : 'Not set. Tunes tips to how you communicate.'}</span></span>
+          <ChevronRight size={18} className="text-ink-mute" aria-hidden />
+        </button>
+        <button onClick={() => open({ kind: 'mentors' })} className="flex w-full items-center justify-between py-4 text-left">
+          <span><span className="block text-[15px] text-ink">Mentors</span><span className="block text-[13px] text-ink-mute">Talk a goal through when you’re stuck</span></span>
+          <ChevronRight size={18} className="text-ink-mute" aria-hidden />
+        </button>
+      </Group>
+
+      <Group title="Focus areas">
         <div className="py-4">
-          <p className="mb-3 text-[14px] text-ink-mute">Your plan and recommendations follow these (up to three).</p>
+          <p className="mb-3 text-[14px] text-ink-mute">Your practice plan and recommendations follow these (up to three).</p>
           <div className="flex flex-wrap gap-2">
             {PATHS.map((x) => {
               const on = p.goals.includes(x.id);

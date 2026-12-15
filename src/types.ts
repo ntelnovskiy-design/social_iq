@@ -87,6 +87,8 @@ export interface SessionRecord {
   outcome: 'resolved' | 'partial' | 'stalled';
   sample?: boolean;
   transcript?: ChatMsg[];
+  goalId?: string;
+  stepId?: string;
 }
 
 export interface Profile {
@@ -104,8 +106,74 @@ export interface Profile {
   newScenarios: boolean;
 }
 
+// ───────── Goals (v2) ─────────
+
+export type GoalStatus = 'active' | 'paused' | 'done' | 'archived';
+export type StepStatus = 'planned' | 'rehearsed' | 'scheduled' | 'done';
+
+export interface Woop {
+  wish: string;
+  outcome: string;
+  obstacle: string;
+  plan: string; // "If …, then I will …"
+}
+
+export interface ConversationStep {
+  id: string;
+  counterpart: { name?: string; role: string; style: string };
+  objective: string;
+  title: string;
+  /** Either a library scenario id, or a scenario generated for this step. */
+  scenarioId: string;
+  scenario?: Scenario;
+  dueDate?: string; // local YYYY-MM-DD for the real conversation
+  status: StepStatus;
+  sessionIds: string[];
+  realOutcome?: { result: 'well' | 'partly' | 'not-yet'; note?: string; date: string };
+}
+
+export interface Sticker {
+  id: string;
+  kind: 'generated' | 'milestone' | 'note';
+  art?: string; // key into the sticker art set
+  palette?: number;
+  label: string;
+  prompt?: string;
+  stepId?: string;
+  x: number; // % of board width
+  y: number; // % of board height
+  rot: number;
+  scale: number;
+}
+
+export interface Goal {
+  id: string;
+  title: string;
+  why?: string;
+  deadline?: string;
+  path: PathId;
+  woop: Woop;
+  steps: ConversationStep[];
+  stickers: Sticker[];
+  status: GoalStatus;
+  createdAt: number;
+  completedAt?: number;
+}
+
+/** Communication preferences from a short Big Five–inspired questionnaire. 0–100. Not a type, not a diagnosis. */
+export interface WorkStyle {
+  directness: number; // diplomatic ↔ direct
+  sociability: number; // reserved ↔ outgoing
+  planning: number; // improvise ↔ plan ahead
+  processing: number; // need time to process ↔ respond quickly
+  answeredAt: number;
+}
+
 export interface AppState {
-  version: 1;
+  version: 2;
+  goals: Goal[];
+  workStyle?: WorkStyle;
+  stickerUsage: { month: string; count: number };
   onboarded: boolean;
   profile: Profile;
   tier: Tier;

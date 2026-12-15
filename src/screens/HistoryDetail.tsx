@@ -1,6 +1,6 @@
 import { Header, Bar, Button } from '../components/ui';
 import { useNav } from '../state/nav';
-import { useStore } from '../state/store';
+import { useStore, extraScenarios } from '../state/store';
 import { SKILLS } from '../data/paths';
 import { charById } from '../data/characters';
 import { scenarioById } from '../data/scenarios';
@@ -10,7 +10,7 @@ export function HistoryDetail({ id }: { id: string }) {
   const { back, open } = useNav();
   const s = state.sessions.find((x) => x.id === id);
   if (!s) return <div className="h-full bg-ivory"><Header onBack={back} /><p className="p-6 text-ink-mute">This session was deleted.</p></div>;
-  const sc = scenarioById(s.scenarioId, state.customScenarios);
+  const sc = scenarioById(s.scenarioId, extraScenarios(state));
   const ch = sc ? charById(sc.characterId) : null;
   return (
     <div className="h-full overflow-y-auto bg-ivory pb-10">

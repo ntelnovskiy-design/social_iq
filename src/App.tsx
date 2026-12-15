@@ -1,4 +1,4 @@
-import { Compass, MessagesSquare, Sun, TrendingUp, User } from 'lucide-react';
+import { MessagesSquare, Sun, Target, TrendingUp, User } from 'lucide-react';
 import { StoreProvider, useStore } from './state/store';
 import { NavProvider, useNav, type Overlay, type Tab } from './state/nav';
 import { Onboarding } from './screens/Onboarding';
@@ -7,6 +7,12 @@ import { Explore, PathDetail } from './screens/Explore';
 import { Practice } from './screens/Practice';
 import { Progress } from './screens/Progress';
 import { Profile } from './screens/Profile';
+import { Goals } from './screens/Goals';
+import { GoalDetail } from './screens/GoalDetail';
+import { GoalSetup } from './screens/GoalSetup';
+import { Board } from './screens/Board';
+import { MentorChat, Mentors } from './screens/Mentors';
+import { WorkStyle } from './screens/WorkStyle';
 import { ScenarioDetail } from './screens/ScenarioDetail';
 import { Studio } from './screens/Studio';
 import { Results } from './screens/Results';
@@ -18,7 +24,7 @@ import { cx } from './lib/util';
 
 const TABS: { id: Tab; label: string; Icon: typeof Sun }[] = [
   { id: 'today', label: 'Today', Icon: Sun },
-  { id: 'explore', label: 'Explore', Icon: Compass },
+  { id: 'goals', label: 'Goals', Icon: Target },
   { id: 'practice', label: 'Practice', Icon: MessagesSquare },
   { id: 'progress', label: 'Progress', Icon: TrendingUp },
   { id: 'profile', label: 'Profile', Icon: User },
@@ -27,8 +33,15 @@ const TABS: { id: Tab; label: string; Icon: typeof Sun }[] = [
 function OverlayView({ o }: { o: Overlay }) {
   const { back } = useNav();
   switch (o.kind) {
-    case 'scenario': return <ScenarioDetail key={o.id} id={o.id} />;
-    case 'studio': return <Studio key={`${o.id}-${o.difficulty}`} id={o.id} difficulty={o.difficulty} mode={o.mode} />;
+    case 'scenario': return <ScenarioDetail key={o.id} id={o.id} goalId={o.goalId} stepId={o.stepId} />;
+    case 'studio': return <Studio key={`${o.id}-${o.difficulty}`} id={o.id} difficulty={o.difficulty} mode={o.mode} goalId={o.goalId} stepId={o.stepId} />;
+    case 'library': return <Explore overlay />;
+    case 'goalSetup': return <GoalSetup initialTitle={o.title} />;
+    case 'goal': return <GoalDetail key={o.id} id={o.id} />;
+    case 'board': return <Board goalId={o.goalId} />;
+    case 'mentors': return <Mentors goalId={o.goalId} />;
+    case 'mentorChat': return <MentorChat key={o.mentorId} mentorId={o.mentorId} goalId={o.goalId} />;
+    case 'workStyle': return <WorkStyle />;
     case 'results': return <Results session={o.session} feedback={o.feedback} />;
     case 'coach': return <Coach />;
     case 'path': return <PathDetail id={o.id} />;
@@ -52,7 +65,7 @@ function Shell() {
   const { tab, go, stack } = useNav();
   if (!state.onboarded) return <Onboarding />;
   const top = stack[stack.length - 1];
-  const Screen = { today: Today, explore: Explore, practice: Practice, progress: Progress, profile: Profile }[tab];
+  const Screen = { today: Today, goals: Goals, practice: Practice, progress: Progress, profile: Profile }[tab];
   return (
     <div className="relative flex h-full flex-col bg-ivory">
       <main key={tab} className="flex-1 animate-fade overflow-y-auto overscroll-contain" aria-hidden={!!top}>
@@ -83,11 +96,12 @@ export default function App() {
           <aside className="hidden max-w-[380px] text-ink min-[900px]:block">
             <div className="text-[14px] font-semibold text-plum">Social IQ</div>
             <h1 className="mt-3 font-display text-[52px] leading-[1.02]">Master every conversation.</h1>
-            <p className="mt-4 text-[16px] leading-relaxed text-ink-soft">An interactive prototype of a communication-skills trainer: rehearse real conversations with characters who react to how you speak, then get coaching on what to say differently.</p>
+            <p className="mt-4 text-[16px] leading-relaxed text-ink-soft">An interactive prototype: set a goal, see the conversations it depends on, rehearse each one with characters who react to how you speak, then log the real thing.</p>
             <div className="mt-8 rounded-2xl border border-white/15 p-5 text-[14px] leading-relaxed text-ink-mute">
               <div className="mb-2 font-medium text-ink">What’s simulated in this prototype</div>
               <ul className="list-disc space-y-1 pl-5">
-                <li>Character replies and scores: a rule-based engine, no live AI</li>
+                <li>Character replies, goal plans, mentors and scores: rule-based engines, no live AI</li>
+                <li>Stickers: picked from a curated set, not generated</li>
                 <li>Voice input: sample transcripts; voice output uses your browser</li>
                 <li>Checkout: no payment is taken</li>
                 <li>Data: saved only in this browser</li>

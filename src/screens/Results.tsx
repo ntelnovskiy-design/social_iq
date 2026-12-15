@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, Check, ChevronDown, Copy, Heart, Layers, MessageSquare, Quote, RotateCcw, Sparkles, Target, Wand2, Zap, type LucideIcon } from 'lucide-react';
+import { ArrowRight, CalendarDays, Check, ChevronDown, Copy, Heart, Layers, MessageSquare, Quote, RotateCcw, Sparkles, Target, Wand2, Zap, type LucideIcon } from 'lucide-react';
 import type { SessionRecord, Difficulty, SkillKey } from '../types';
 import type { SessionFeedback } from '../services/ai/types';
 import { scenarioById, DIFFICULTIES } from '../data/scenarios';
@@ -7,18 +7,22 @@ import { charById } from '../data/characters';
 import { SKILLS } from '../data/paths';
 import { Bar, Button, Header, Ring, SimBadge } from '../components/ui';
 import { useNav } from '../state/nav';
-import { useStore } from '../state/store';
+import { useStore, extraScenarios } from '../state/store';
 import { avg, cx } from '../lib/util';
 import { DIFF_TIER } from './ScenarioDetail';
 import { canAccess } from '../state/store';
+import { ScheduleSheet } from '../components/StepSheets';
 
 const ICON: Record<SkillKey, LucideIcon> = { assertiveness: Zap, clarity: MessageSquare, empathy: Heart, regulation: Layers, effectiveness: Target };
 const OUTCOME = { resolved: { label: 'Outcome reached', tone: 'bg-sage-100 text-sage-700' }, partial: { label: 'Partly reached', tone: 'bg-lavender-100 text-plum' }, stalled: { label: 'Not reached yet', tone: 'bg-clay-50 text-clay-500' } };
 
 export function Results({ session, feedback }: { session: SessionRecord; feedback: SessionFeedback }) {
   const { state } = useStore();
-  const { closeAll, replace, go } = useNav();
-  const sc = scenarioById(session.scenarioId, state.customScenarios)!;
+  const { closeAll, replace, go, open } = useNav();
+  const goal = session.goalId ? state.goals.find((g) => g.id === session.goalId) : undefined;
+  const step = goal?.steps.find((x) => x.id === session.stepId);
+  const [scheduling, setScheduling] = useState(false);
+  const sc = scenarioById(session.scenarioId, extraScenarios(state))!;
   const ch = charById(sc.characterId);
   const [copied, setCopied] = useState<string | null>(null);
   const [showT, setShowT] = useState(false);
@@ -31,7 +35,7 @@ export function Results({ session, feedback }: { session: SessionRecord; feedbac
   async function copy(text: string) {
     try { await navigator.clipboard.writeText(text); setCopied(text); setTimeout(() => setCopied(null), 1600); } catch { setCopied(null); }
   }
-  const retry = (d: Difficulty) => replace(canAccess(DIFF_TIER[d], state.tier) ? { kind: 'studio', id: sc.id, difficulty: d, mode: state.tier === 'free' ? 'text' : state.profile.mode } : { kind: 'paywall', reason: `${d} difficulty is included with ${DIFF_TIER[d] === 'elite' ? 'Elite' : 'Premium'}.` });
+  const retry = (d: Difficulty) => replace(canAccess(DIFF_TIER[d], state.tier) ? { kind: 'studio', id: sc.id, difficulty: d, mode: state.tier === 'free' ? 'text' : state.profile.mode, goalId: session.goalId, stepId: session.stepId } : { kind: 'paywall', reason: `${d} difficulty is included with ${DIFF_TIER[d] === 'elite' ? 'Elite' : 'Premium'}.` });
 
   return (
     <div className="h-full overflow-y-auto bg-ivory pb-10">
@@ -59,7 +63,19 @@ export function Results({ session, feedback }: { session: SessionRecord; feedbac
         <h1 className="mt-6 font-display text-[28px] leading-[1.05] text-ink">{feedback.headline}</h1>
         {prev && <p className="mt-1 text-[14px] text-ink-mute tnum">{feedback.overall - prev.overall >= 0 ? '+' : ''}{feedback.overall - prev.overall} vs your last attempt</p>}
         <p className="glass mt-4 rounded-2xl border border-white/10 p-3.5 text-[14px] leading-relaxed text-ink-soft">{sc.closers[feedback.outcome]}</p>
-        <Button size="lg" className="mt-5 w-full" onClick={() => retry(session.difficulty)}><RotateCcw size={18} /> Try again</Button>
+        {goal && step ? (
+          <div className="mt-5 rounded-[24px] bg-cta/10 p-4 ring-1 ring-cta/20">
+            <div className="text-[12px] font-medium text-plum">Step {goal.steps.indexOf(step) + 1} of “{goal.title}”</div>
+            <p className="mt-1 text-[15px] text-ink">{step.status === 'done' ? 'You’ve already had this one for real.' : step.dueDate ? 'Rehearsed. Your real conversation is on the calendar.' : 'Rehearsed. The next step is the real conversation: put a date on it.'}</p>
+            <div className="mt-3 flex gap-2">
+              {step.status !== 'done' && <Button className="flex-1" onClick={() => setScheduling(true)}><CalendarDays size={17} /> {step.dueDate ? 'Change date' : 'Schedule it'}</Button>}
+              <Button variant="secondary" className="flex-1" onClick={() => { closeAll(); open({ kind: 'goal', id: goal.id }); }}>Back to goal</Button>
+            </div>
+            <button className="mt-3 inline-flex w-full items-center justify-center gap-1.5 text-[14px] text-ink-soft" onClick={() => retry(session.difficulty)}><RotateCcw size={15} /> Rehearse again</button>
+          </div>
+        ) : (
+          <Button size="lg" className="mt-5 w-full" onClick={() => retry(session.difficulty)}><RotateCcw size={18} /> Try again</Button>
+        )}
       </div>
 
       <section className="px-5 pt-8" aria-labelledby="r-skills">
@@ -150,6 +166,7 @@ export function Results({ session, feedback }: { session: SessionRecord; feedbac
         <Button variant="ghost" className="w-full" onClick={() => { closeAll(); go('progress'); }}>See my progress</Button>
         <div className="flex justify-center pt-2"><SimBadge>Feedback generated by a rule-based simulation</SimBadge></div>
       </div>
+      {goal && step && <ScheduleSheet goalId={goal.id} step={step} open={scheduling} onClose={() => setScheduling(false)} />}
     </div>
   );
 }
